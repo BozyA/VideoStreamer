@@ -1,0 +1,65 @@
+name: sportslive
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: sportslive
+      POSTGRES_PASSWORD: sportslive
+      POSTGRES_DB: sportslive
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sportslive"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  backend:
+    build:
+      context: ../backend
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: postgresql+psycopg2://sportslive:sportslive@db:5432/sportslive
+      REDIS_URL: redis://redis:6379/0
+      HLS_BASE_URL: http://localhost:8080/hls
+      RTMP_INGEST_URL: rtmp://localhost:1935/live
+      CORS_ORIGINS: http://localhost:3000
+      SECRET_KEY: please-change-this-to-a-long-random-string
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  streaming:
+    build:
+      context: ../streaming
+    ports:
+      - "1935:1935" # RTMP ingest (OBS pushes here)
+      - "8080:8080" # HLS playback + stats
+    depends_on:
+      - backend
+
+  frontend:
+    build:
+      context: ../frontend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      NEXT_PUBLIC_WS_URL: ws://localhost:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:

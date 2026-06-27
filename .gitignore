@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.db
+*.sqlite3
+.env
+
+# Node / Next
+node_modules/
+.next/
+out/
+.env.local
+npm-debug.log*
+*.tsbuildinfo
+next-env.d.ts
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Streaming HLS segments (generated at runtime)
+streaming/data/
+streaming/**/*.m3u8
